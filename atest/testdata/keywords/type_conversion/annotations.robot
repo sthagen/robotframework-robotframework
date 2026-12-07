@@ -114,6 +114,7 @@ Invalid float
     Float                foobar
     Float                ${LIST}                   arg_type=list
     Float                ${NO_CLASS}               arg_type=NoClass
+    Float                ${{10**400}}              arg_type=integer    error=OverflowError: int too large to convert to float
 
 Real (abc)
     Real                 1.5                       1.5
@@ -534,6 +535,7 @@ Invalid set
     Set                  {}                        error=Value is dictionary, not set.
     Set                  ooops                     error=Invalid expression.
     Set                  {{'not', 'hashable'}}     error=Evaluating expression failed: *
+    Set                  ({},)                     error=TypeError: *unhashable type: 'dict'*
     Set                  frozenset()               error=Invalid expression.
     Set                  ${{(c for c in 'xy')}}    arg_type=generator
     Set                  ${NONE}                   arg_type=None
@@ -584,6 +586,13 @@ Invalid frozenset
     Frozenset            ooops                     error=Invalid expression.
     Frozenset            {{'not', 'hashable'}}     error=Evaluating expression failed: *
     Frozenset            ${NO_CLASS}               arg_type=NoClass
+
+Too complex expression
+    [Tags]               no-pypy
+    [Template]           Conversion Should Fail
+    Dictionary           ${{'-' * 6000}}           error=MemoryError     except_type=START
+    List                 ${{200 * '[1,' + '2' + ', 3]' * 200}}
+    ...                                            error=MemoryError     except_type=START
 
 Unknown types are not converted
     Unknown              foo                       'foo'

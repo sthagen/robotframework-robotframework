@@ -32,13 +32,11 @@ def create_temp_file(name, attr=42, extra_content=""):
     path = TESTDIR / name
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="ASCII") as file:
-        file.write(
-            f"""
+        file.write(f"""
 attr = {attr}
 def func():
     return attr
-"""
-        )
+""")
         file.write(extra_content)
     return path
 
@@ -566,6 +564,29 @@ class conversion:
             Importer("XXX").import_class_or_module,
             path,
             ["invalid"],
+        )
+
+    def test_argument_conversion_failing_with_other_exception_than_value_error(self):
+        path = create_temp_file(
+            "conversion_error.py",
+            extra_content="""
+from typing import List
+
+class conversion_error:
+    def __init__(self, arg: List[float]):
+        self.arg = arg
+""",
+        )
+        big = 10**400
+        assert_raises_with_msg(
+            DataError,
+            f"Importing xxx '{path}' failed: "
+            f"Argument 'arg' got value '[{big}]' that cannot be converted to "
+            f"List[float]: Item '0' got value '{big}' (integer) that cannot be "
+            f"converted to float: OverflowError: int too large to convert to float",
+            Importer("XXX").import_class_or_module,
+            path,
+            [f"[{big}]"],
         )
 
     def test_modules_do_not_take_arguments(self):

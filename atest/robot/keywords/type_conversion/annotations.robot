@@ -1,5 +1,5 @@
 *** Settings ***
-Suite Setup      Run Tests    ${EMPTY}    keywords/type_conversion/annotations.robot
+Suite Setup      Run Tests    --max-error-lines NONE    keywords/type_conversion/annotations.robot
 Resource         atest_resource.robot
 
 *** Test Cases ***
@@ -190,6 +190,11 @@ Frozenset
     Check Test Case    ${TESTNAME}
 
 Invalid frozenset
+    Check Test Case    ${TESTNAME}
+
+Too complex expression
+    [Documentation]    PyPY doesn't fail for MemoryError like CPython.
+    [Tags]    no-pypy
     Check Test Case    ${TESTNAME}
 
 Unknown types are not converted

@@ -193,7 +193,7 @@ class TestTime(unittest.TestCase):
         assert_equal(timestr_to_secs(str(secs), round_to=None), secs)
 
     def test_timestr_to_secs_with_invalid(self):
-        for inv in [
+        for invalid in [
             "",
             "foo",
             "foo days",
@@ -208,9 +208,9 @@ class TestTime(unittest.TestCase):
         ]:
             assert_raises_with_msg(
                 ValueError,
-                f"Invalid time string '{inv}'.",
+                f"Invalid time string '{invalid}'.",
                 timestr_to_secs,
-                inv,
+                invalid,
             )
 
     def test_secs_to_timestr(self):
@@ -249,6 +249,18 @@ class TestTime(unittest.TestCase):
             assert_equal(secs_to_timestr(inp, compact=True), compact, inp)
             assert_equal(secs_to_timestr(inp), verbose, inp)
             assert_equal(secs_to_timestr(timedelta(seconds=inp)), verbose, inp)
+
+    def test_secs_to_timestr_with_invalid(self):
+        for invalid in [
+            float("-inf"),
+            float("nan"),
+        ]:
+            assert_raises_with_msg(
+                ValueError,
+                f"Cannot convert '{invalid}' to time string.",
+                secs_to_timestr,
+                invalid,
+            )
 
     def test_format_time(self):
         timetuple = (2005, 11, 2, 14, 23, 12, 123)
@@ -430,6 +442,19 @@ class TestTime(unittest.TestCase):
             "the elapsed time as a 'timedelta'.",
         )
 
+    def test_elapsed_time_to_string_with_invalid(self):
+        for invalid in [
+            float("-inf"),
+            float("nan"),
+        ]:
+            assert_raises_with_msg(
+                ValueError,
+                f"Cannot convert '{invalid}' to time string.",
+                elapsed_time_to_string,
+                invalid,
+                seconds=True,
+            )
+
     def test_parse_timestamp(self):
         for timestamp in [
             "2023-09-08 23:34:45.123456",
@@ -489,18 +514,26 @@ class TestTime(unittest.TestCase):
             ("now - 1 day 100 seconds", -86500),
             ("now + 1day 10hours 1minute 10secs", 122470),
             ("NOW - 1D 10H 1MIN 10S", -122470),
+            ("now + 183 days", 15811200),
+            ("now - 183 days", -15811200),
         ]:
-            now = int(time.time())
+            # NOW
             parsed = parse_time(input)
-            expected = now + adjusted
-            if time.localtime(now).tm_isdst is not time.localtime(expected).tm_isdst:
-                dst_diff = time.timezone - time.altzone
-                expected += dst_diff if time.localtime(now).tm_isdst else -dst_diff
-            assert_true(expected - parsed < 0.1)
-            parsed = parse_time(input.upper().replace("NOW", "UtC"))
-            zone = time.altzone if time.localtime(now).tm_isdst else time.timezone
-            expected += zone
-            assert_true(expected - parsed < 0.1)
+            expected = self._adjust(int(time.time()), adjusted)
+            assert_true(expected - parsed < 0.1, f"{input}: {expected - parsed}")
+            # UTC
+            input = input.upper().replace("NOW", "UtC")
+            parsed = parse_time(input)
+            zone = time.altzone if time.localtime(expected).tm_isdst else time.timezone
+            expected = self._adjust(expected, zone)
+            assert_true(expected - parsed < 0.1, f"{input}: {expected - parsed}")
+
+    def _adjust(self, original, adjustment):
+        new = original + adjustment
+        if time.localtime(new).tm_isdst is not time.localtime(original).tm_isdst:
+            dst_diff = time.timezone - time.altzone
+            new += -dst_diff if time.localtime(new).tm_isdst else dst_diff
+        return new
 
     def test_get_time_with_zero(self):
         assert_equal(get_time("epoch", 0), 0)

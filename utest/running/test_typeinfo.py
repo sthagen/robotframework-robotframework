@@ -20,7 +20,8 @@ except ImportError:
 
 from robot.errors import DataError
 from robot.running.arguments.typeinfo import TYPE_NAMES, TypeInfo
-from robot.utils.asserts import assert_equal, assert_raises_with_msg
+from robot.utils import PYPY
+from robot.utils.asserts import assert_equal, assert_raises, assert_raises_with_msg
 
 
 def assert_info(info: TypeInfo, name, type=None, nested=None):
@@ -366,6 +367,30 @@ class TestTypeInfo(unittest.TestCase):
             "bad",
             "${i: int}",
             kind="FOR var",
+        )
+
+    def test_failing_conversion_with_other_exception_than_value_error(self):
+        assert_raises_with_msg(
+            ValueError,
+            f"Argument 'f' got value '{10**400}' (integer) that cannot be converted "
+            f"to float: OverflowError: int too large to convert to float",
+            TypeInfo.from_type_hint(float).convert,
+            10**400,
+            "f",
+        )
+
+    @unittest.skipIf(PYPY, "PyPy doesn't fail for MemoryError")
+    def test_failing_conversion_with_too_complex_expression(self):
+        expr = "-" * 6000 + "1"
+        error = assert_raises(
+            ValueError,
+            TypeInfo.from_type_hint("list[int]").convert,
+            expr,
+            "x",
+        )
+        assert str(error).startswith(
+            f"Argument 'x' got value '{expr}' that cannot be converted to list[int]: "
+            f"MemoryError"
         )
 
     def test_custom_converter(self):
